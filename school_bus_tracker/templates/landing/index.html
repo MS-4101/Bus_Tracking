@@ -1,0 +1,418 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}BusTrack Pro - Real-Time School Bus Tracking{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── HERO ───────────────────────────────────────────────── */
+.hero {
+  min-height: 88vh;
+  display: flex; align-items: center;
+  background: linear-gradient(135deg, #fffbf2 0%, #fff8e8 50%, #fff4d6 100%);
+  position: relative; overflow: hidden;
+  /* background-image: url('/static/images/hero-bg.jpg');
+     background-size: cover; background-position: center; */
+}
+.hero-pattern {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: radial-gradient(circle at 20% 50%, rgba(245,166,35,0.08) 0%, transparent 50%),
+                    radial-gradient(circle at 80% 20%, rgba(232,72,85,0.06) 0%, transparent 40%);
+}
+.hero-content {
+  max-width: 1100px; margin: 0 auto;
+  padding: 4rem 1.5rem;
+  display: grid; grid-template-columns: 1fr;
+  gap: 3rem; align-items: center;
+  position: relative; z-index: 2;
+  width: 100%;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--gold-bg); border: 1px solid rgba(245,166,35,0.3);
+  color: var(--gold-dark); padding: 6px 14px;
+  border-radius: 20px; font-size: 0.8rem; font-weight: 600;
+  margin-bottom: 1.25rem;
+}
+.hero h1 { margin-bottom: 1.25rem; }
+.hero h1 span { color: var(--gold-dark); }
+.hero p { font-size: 1.05rem; margin-bottom: 2rem; max-width: 480px; }
+.hero-btns { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+.hero-cta-primary {
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: #fff; padding: 13px 28px;
+  border-radius: 50px; font-weight: 700;
+  font-size: 0.95rem; font-family: var(--font-body);
+  cursor: pointer; border: none; transition: var(--transition);
+  display: inline-flex; align-items: center; gap: 8px;
+  text-decoration: none; box-shadow: var(--shadow-gold);
+}
+.hero-cta-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(245,166,35,0.4); color: #fff; }
+
+.hero-cta-outline {
+  background: transparent; color: var(--text-primary);
+  padding: 13px 28px; border-radius: 50px;
+  font-weight: 600; font-size: 0.95rem;
+  font-family: var(--font-body); cursor: pointer;
+  border: 1.5px solid var(--border); transition: var(--transition);
+  display: inline-flex; align-items: center; gap: 8px;
+  text-decoration: none;
+}
+.hero-cta-outline:hover { border-color: var(--gold); color: var(--gold-dark); background: var(--gold-bg); }
+
+/* Hero visual */
+.hero-visual {
+  display: flex; align-items: center; justify-content: center;
+}
+.hero-mockup {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-xl); padding: 1.5rem;
+  box-shadow: var(--shadow-lg); max-width: 340px; width: 100%;
+}
+.mockup-header {
+  display: flex; align-items: center; gap: 10px;
+  padding-bottom: 1rem; border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
+}
+.mockup-bus-icon {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 1rem;
+}
+.mockup-title { font-weight: 700; font-size: 0.9rem; }
+.mockup-sub { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+.mockup-status {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0.75rem; background: var(--green-bg);
+  border-radius: var(--radius-md); margin-bottom: 0.75rem;
+}
+.mockup-status i { color: var(--green); }
+.mockup-status-text { font-size: 0.82rem; font-weight: 600; color: var(--green); }
+
+.mockup-student {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0.6rem 0; border-bottom: 1px solid var(--border);
+}
+.mockup-student:last-child { border-bottom: none; }
+.mock-avatar {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--gold-bg); color: var(--gold-dark);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; font-weight: 700; flex-shrink: 0;
+}
+.mock-name { font-size: 0.82rem; font-weight: 600; flex: 1; }
+.mock-badge { font-size: 0.68rem; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+.mock-picked  { background: var(--green-bg); color: var(--green); }
+.mock-pending { background: var(--bg-muted); color: var(--text-muted); }
+.mock-dropped { background: var(--blue-bg); color: var(--blue); }
+
+/* ── FEATURES ───────────────────────────────────────────── */
+.features-section {
+  padding: 5rem 1.5rem;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+}
+.features-header { text-align: center; margin-bottom: 3rem; }
+.features-header p { max-width: 540px; margin: 0.75rem auto 0; }
+
+/* ── HOW IT WORKS ───────────────────────────────────────── */
+.how-section { padding: 5rem 1.5rem; background: var(--bg-main); }
+.steps-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; margin-top: 2.5rem; }
+.step-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 1.5rem;
+  text-align: center; position: relative;
+  box-shadow: var(--shadow-sm); transition: var(--transition);
+}
+.step-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); border-color: rgba(245,166,35,0.4); }
+.step-num {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: #fff; font-family: var(--font-display); font-weight: 800;
+  font-size: 0.95rem; display: flex; align-items: center;
+  justify-content: center; margin: 0 auto 1rem;
+  box-shadow: var(--shadow-gold);
+}
+.step-icon { font-size: 1.75rem; margin-bottom: 0.75rem; }
+.step-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 0.5rem; }
+.step-desc { font-size: 0.82rem; color: var(--text-muted); }
+
+/* ── CTA ─────────────────────────────────────────────────── */
+.cta-section {
+  padding: 5rem 1.5rem;
+  background: linear-gradient(135deg, #fffbf2 0%, #fff8e8 100%);
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+.cta-inner { max-width: 600px; margin: 0 auto; }
+.cta-inner h2 { margin-bottom: 1rem; }
+.cta-inner p { margin-bottom: 2rem; }
+.cta-btns { display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap; }
+
+/* ── LANDING FOOTER ─────────────────────────────────────── */
+.landing-footer {
+  background: #f1f3f8; 
+  border-top: 1px solid #e4e7f0;
+  padding: 2.5rem 1.5rem 1.5rem;
+}
+.landing-footer-inner {
+  max-width: 1100px; margin: 0 auto;
+  display: grid; grid-template-columns: 2fr 1fr 1fr;
+  gap: 2.5rem; margin-bottom: 2rem;
+}
+.lf-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 0.75rem; }
+.lf-brand-icon {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  border-radius: 8px; display: flex; align-items: center;
+  justify-content: center; color: #fff; font-size: 0.9rem;
+}
+.lf-brand-text { font-family: var(--font-display); font-weight: 800; font-size: 1.05rem; color: #1a1d2e; }
+.lf-desc { font-size: 0.85rem; color: #4b5470; line-height: 1.6; }
+.lf-col h5 { font-size: 0.85rem; font-weight: 700; color: #1a1d2e; margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.lf-col a, .lf-col p { display: block; font-size: 0.84rem; color: #4b5470; margin-bottom: 0.4rem; }
+.lf-col a:hover { color: var(--gold); }
+.lf-bottom {
+  max-width: 1100px; margin: 0 auto;
+  padding-top: 1.25rem; border-top: 1px solid rgba(255,255,255,0.1);
+  display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 0.5rem;
+  font-size: 0.78rem; color: #8b93b0;
+}
+
+/* RESPONSIVE ─ landing only */
+@media (max-width: 900px) {
+  .hero-content { grid-template-columns: 1fr; }
+  .hero-visual { display: none; }
+  .steps-grid { grid-template-columns: repeat(2,1fr); }
+  .landing-footer-inner { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .hero { min-height: auto; }
+  .hero-content { padding: 3rem 1rem; }
+  .steps-grid { grid-template-columns: 1fr; }
+  .cta-btns { flex-direction: column; align-items: center; }
+  .landing-footer-inner { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+
+{% block navbar %}
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="/" class="nav-brand">
+      <div class="brand-icon"><i class="fas fa-bus"></i></div>
+      <span class="brand-text">BusTrack <span class="brand-pro">Pro</span></span>
+    </a>
+  
+    <div class="nav-links" id="navLinks">
+      <a href="#features" class="nav-link">Features</a>
+      <a href="#how-it-works" class="nav-link">How It Works</a>
+      <a href="{% url 'accounts:login' %}" class="btn-primary-sm">
+        <i class="fas fa-sign-in-alt"></i> Login
+      </a>
+    </div>
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+
+<!-- ═══ HERO ═══ -->
+<section class="hero" id="hero">
+  <div class="hero-pattern"></div>
+  <div class="hero-content">
+    <div class="hero-text">
+      <div class="hero-badge">
+        <i class="fas fa-shield-alt"></i> Trusted School Safety Platform
+      </div>
+      <h1>Real-Time <span>School Bus Tracking</span> for Peace of Mind</h1>
+      <p>Know exactly where your child's bus is at every moment. Instant WhatsApp alerts when they board, alight, and reach school safely.</p>
+      <div class="hero-btns">
+        <a href="{% url 'accounts:login' %}" class="hero-cta-primary">
+          <i class="fas fa-rocket"></i> Get Started
+        </a>
+        <a href="#how-it-works" class="hero-cta-outline">
+          <i class="fas fa-play-circle"></i> How It Works
+        </a>
+      </div>
+    </div>
+
+    <!-- Mockup card -->
+    <!-- <div class="hero-visual">
+      <div class="hero-mockup">
+        <div class="mockup-header">
+          <div class="mockup-bus-icon"><i class="fas fa-bus"></i></div>
+          <div>
+            <div class="mockup-title">Bus-A &nbsp;•&nbsp; UP07AB1234</div>
+            <div class="mockup-sub">Morning Trip &nbsp;•&nbsp; Today</div>
+          </div>
+        </div> -->
+        <!-- <div class="mockup-status">
+          <i class="fas fa-circle" style="font-size:0.6rem;"></i>
+          <span class="mockup-status-text">Bus is on the way — 3 km away</span>
+        </div>
+        <div class="mockup-student">
+          <div class="mock-avatar">RS</div>
+          <div class="mock-name">Rahul Sharma</div>
+          <span class="mock-badge mock-picked">✓ Picked</span>
+        </div> -->
+        <!-- <div class="mockup-student">
+          <div class="mock-avatar">PK</div>
+          <div class="mock-name">Priya Kapoor</div>
+          <span class="mock-badge mock-pending">Pending</span>
+        </div> -->
+        <!-- <div class="mockup-student">
+          <div class="mock-avatar">AM</div>
+          <div class="mock-name">Arjun Mehta</div>
+          <span class="mock-badge mock-dropped">Dropped</span>
+        </div> -->
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FEATURES ═══ -->
+<section class="features-section" id="features">
+  <div style="max-width:1100px; margin:0 auto;">
+    <div class="features-header">
+      <h2>Everything You Need for Safe School Commutes</h2>
+      <p>A complete platform for schools, parents, and bus staff — designed for simplicity and reliability.</p>
+    </div>
+    <div class="grid-3">
+      <div class="feature-card gold-border">
+        <div class="feature-icon-circle gold"><i class="fas fa-map-marker-alt"></i></div>
+        <h4>Real-Time Tracking</h4>
+        <p style="margin-top:0.5rem; font-size:0.875rem;">Live trip status updated as bus staff mark each pickup and drop. Always know where the bus is in the route.</p>
+      </div>
+      <div class="feature-card coral-border">
+        <div class="feature-icon-circle coral"><i class="fab fa-whatsapp"></i></div>
+        <h4>WhatsApp Alerts</h4>
+        <p style="margin-top:0.5rem; font-size:0.875rem;">Instant notifications to parents when bus departs, child is picked up, dropped, or bus reaches school.</p>
+      </div>
+      <div class="feature-card blue-border">
+        <div class="feature-icon-circle blue"><i class="fas fa-users-cog"></i></div>
+        <h4>3-Role System</h4>
+        <p style="margin-top:0.5rem; font-size:0.875rem;">Separate dashboards for School Admin, Bus Staff, and Parents — each with the right tools and access.</p>
+      </div>
+      <div class="feature-card gold-border">
+        <div class="feature-icon-circle gold"><i class="fas fa-shield-alt"></i></div>
+        <h4>Student Safety</h4>
+        <p style="margin-top:0.5rem; font-size:0.875rem;">Mark each student as picked, dropped, or absent. Complete accountability for every child on every trip.</p>
+      </div>
+      <div class="feature-card coral-border">
+        <div class="feature-icon-circle coral"><i class="fas fa-history"></i></div>
+        <h4>Trip History</h4>
+        <p style="margin-top:0.5rem; font-size:0.875rem;">Full logs of all trips, pickup times, notification statuses, and student attendance available anytime.</p>
+      </div>
+      <div class="feature-card blue-border">
+        <div class="feature-icon-circle blue"><i class="fas fa-mobile-alt"></i></div>
+        <h4>Mobile Friendly</h4>
+        <p style="margin-top:0.5rem; font-size:0.875rem;">Fully responsive design. Works perfectly on any device — phone, tablet, or desktop — for all users.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ HOW IT WORKS ═══ -->
+<section class="how-section" id="how-it-works">
+  <div style="max-width:1100px; margin:0 auto;">
+    <div style="text-align:center; margin-bottom:0.5rem;">
+      <h2>How It Works</h2>
+      <p style="margin-top:0.75rem; max-width:500px; margin-left:auto; margin-right:auto;">Simple 4-step process. Every school day runs smoothly.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <div class="step-icon">🏫</div>
+        <div class="step-title">Bus Departs School</div>
+        <div class="step-desc">Staff starts the trip. All parents instantly get a WhatsApp message that bus has left school.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <div class="step-icon">✅</div>
+        <div class="step-title">Student Picked Up</div>
+        <div class="step-desc">Staff taps the student's name. Parent gets an instant WhatsApp with pickup time and location.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <div class="step-icon">🏠</div>
+        <div class="step-title">Student Dropped</div>
+        <div class="step-desc">On the return trip, staff marks each drop. Parents notified the moment their child is home.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">4</div>
+        <div class="step-icon">📊</div>
+        <div class="step-title">Trip Complete</div>
+        <div class="step-desc">School admin sees full summary. All parents notified. Complete records saved automatically.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CTA ═══ -->
+<section class="cta-section" id="get-started">
+  <div class="cta-inner">
+    <h2>Ready to Make Every School Commute Safe?</h2>
+    <p>Join schools across India using BusTrack Pro to give parents real-time peace of mind and make bus management effortless.</p>
+    <div class="cta-btns">
+      <a href="{% url 'accounts:login' %}" class="hero-cta-primary">
+        <i class="fas fa-rocket"></i> Get Started Today
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+
+{% block footer %}
+<footer class="landing-footer">
+  <div class="landing-footer-inner">
+    <div>
+      <div class="lf-brand">
+        <div class="lf-brand-icon"><i class="fas fa-bus"></i></div>
+        <span class="lf-brand-text">BusTrack Pro</span>
+      </div>
+      <p class="lf-desc">Real-time school bus tracking platform designed for student safety and parent peace of mind across India.</p>
+    </div>
+    <div class="lf-col">
+      <h5>Platform</h5>
+      <a href="#features">Features</a>
+      <a href="#how-it-works">How It Works</a>
+      <a href="{% url 'accounts:login' %}">Login</a>
+    </div>
+    <div class="lf-col">
+      <h5>Contact</h5>
+      <p><i class="fas fa-envelope" style="margin-right:6px; color:var(--gold);"></i> support@bustrackpro.in</p>
+      <p><i class="fas fa-phone" style="margin-right:6px; color:var(--gold);"></i> +91 XXXXXXXXXX</p>
+    </div>
+  </div>
+  <div class="lf-bottom">
+    <span>&copy; 2025 BusTrack Pro. All rights reserved.</span>
+    <span>Made with ❤️ for student safety</span>
+  </div>
+</footer>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const navToggle2 = document.getElementById('navToggle');
+const navLinks2  = document.getElementById('navLinks');
+const toggleIcon2 = document.getElementById('navToggleIcon');
+if (navToggle2 && navLinks2) {
+  navToggle2.addEventListener('click', function(e) {
+    e.stopPropagation();
+    navLinks2.classList.toggle('open');
+    toggleIcon2.className = navLinks2.classList.contains('open') ? 'fas fa-times' : 'fas fa-bars';
+  });
+  document.addEventListener('click', function() {
+    navLinks2.classList.remove('open');
+    if (toggleIcon2) toggleIcon2.className = 'fas fa-bars';
+  });
+  navLinks2.addEventListener('click', function(e) { e.stopPropagation(); });
+}
+</script>
+{% endblock %}

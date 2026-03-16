@@ -1,0 +1,318 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Parent Dashboard - BusTrack Pro{% endblock %}
+
+{% block extra_css %}
+<style>
+.child-card {
+  background: var(--navy-mid);
+  border: 1px solid var(--navy-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  margin-bottom: 2rem;
+}
+
+.child-header {
+  padding: 1.5rem;
+  border-bottom: 1px solid var(--navy-border);
+  display: flex; align-items: center; gap: 1rem;
+  background: linear-gradient(135deg, rgba(245,166,35,0.08), transparent);
+}
+
+.child-avatar-big {
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold), var(--coral));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--navy-darkest);
+  flex-shrink: 0;
+}
+
+.child-bus-info {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px;
+  background: var(--white-05);
+  border-radius: var(--radius-md);
+  font-size: 0.82rem;
+  color: var(--white-60);
+  margin-top: 6px;
+}
+
+.journey-timeline {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--navy-border);
+}
+
+.journey-step {
+  padding: 1.5rem;
+  background: var(--navy-mid);
+  position: relative;
+}
+
+.journey-step-header {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 1rem;
+}
+
+.step-icon {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.step-icon.morning { background: rgba(245,166,35,0.2); color: var(--gold); }
+.step-icon.afternoon { background: rgba(232,72,85,0.2); color: var(--coral); }
+
+.status-display {
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; gap: 10px;
+}
+
+.status-pending { background: var(--white-05); }
+.status-picked-up { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); }
+.status-dropped { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); }
+.status-absent { background: rgba(232,72,85,0.1); border: 1px solid rgba(232,72,85,0.3); }
+.status-in-transit { background: rgba(245,166,35,0.1); border: 1px solid rgba(245,166,35,0.3); animation: borderPulse 2s infinite; }
+
+@keyframes borderPulse {
+  0%, 100% { border-color: rgba(245,166,35,0.3); }
+  50% { border-color: rgba(245,166,35,0.8); }
+}
+
+.notif-list {
+  padding: 1.25rem 1.5rem;
+  border-top: 1px solid var(--navy-border);
+}
+
+.notif-entry {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--white-05);
+}
+
+.notif-entry:last-child { border-bottom: none; }
+
+.notif-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-container">
+    <div class="flex-between">
+      <div>
+        <div class="page-title">
+          <div class="page-title-icon"><i class="fas fa-home"></i></div>
+          My Children
+        </div>
+        <p style="margin-top: 0.5rem; font-size: 0.875rem;">
+          Welcome, {{ user.get_full_name }} &nbsp;•&nbsp; {{ today|date:"l, d F Y" }}
+        </p>
+      </div>
+      <div style="text-align: right; font-size: 0.8rem; color: var(--white-30);">
+        <i class="fas fa-sync-alt" style="margin-right: 4px;"></i> Auto-refreshes every 60s
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="content-container" style="max-width: 900px;">
+
+  {% if children_status %}
+    {% for item in children_status %}
+    <div class="child-card">
+
+      <!-- Child Header -->
+      <div class="child-header">
+        <div class="child-avatar-big">
+          {{ item.child.first_name|first|upper }}{{ item.child.last_name|first|upper }}
+        </div>
+        <div style="flex: 1;">
+          <h3>{{ item.child.full_name }}</h3>
+          <p style="font-size: 0.875rem; margin-top: 2px;">Class {{ item.child.class_name }} &nbsp;•&nbsp; ID: {{ item.child.student_id }}</p>
+          {% if item.child.bus %}
+          <div class="child-bus-info">
+            <i class="fas fa-bus" style="color: var(--gold);"></i>
+            {{ item.child.bus.bus_name }} ({{ item.child.bus.bus_number }})
+            &nbsp;•&nbsp;
+            <i class="fas fa-map-marker-alt"></i> {{ item.child.pickup_location|truncatechars:50 }}
+          </div>
+          {% else %}
+          <div class="child-bus-info"><i class="fas fa-exclamation-circle" style="color: var(--coral);"></i> No bus assigned yet</div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Today's Journey -->
+      <div class="journey-timeline">
+
+        <!-- Morning -->
+        <div class="journey-step">
+          <div class="journey-step-header">
+            <div class="step-icon morning"><i class="fas fa-sun"></i></div>
+            <div>
+              <div style="font-weight: 700;">Morning Trip</div>
+              <div style="font-size: 0.78rem; color: var(--white-60);">School → Pickup Point</div>
+            </div>
+          </div>
+
+          {% if item.morning_pickup %}
+            {% if item.morning_pickup.status == 'picked' %}
+            <div class="status-display status-picked-up">
+              <i class="fas fa-check-circle" style="color: var(--green); font-size: 1.25rem;"></i>
+              <div>
+                <div style="font-weight: 600; color: var(--green);">Picked Up ✓</div>
+                <div style="font-size: 0.78rem; color: var(--white-60);">at {{ item.morning_pickup.pickup_time|time:"h:i A" }}</div>
+                <div style="font-size: 0.75rem; color: var(--white-30); margin-top: 2px;">
+                  <i class="fas fa-map-marker-alt"></i> {{ item.morning_pickup.pickup_location|truncatechars:45 }}
+                </div>
+              </div>
+            </div>
+            {% elif item.morning_pickup.status == 'absent' %}
+            <div class="status-display status-absent">
+              <i class="fas fa-times-circle" style="color: var(--coral); font-size: 1.25rem;"></i>
+              <div>
+                <div style="font-weight: 600; color: var(--coral);">Marked Absent</div>
+                <div style="font-size: 0.78rem; color: var(--white-60);">Not on bus today</div>
+              </div>
+            </div>
+            {% elif item.morning_pickup.trip.status == 'started' or item.morning_pickup.trip.status == 'in_progress' %}
+            <div class="status-display status-in-transit">
+              <i class="fas fa-bus" style="color: var(--gold); font-size: 1.25rem;"></i>
+              <div>
+                <div style="font-weight: 600; color: var(--gold);">Bus is On The Way</div>
+                <div style="font-size: 0.78rem; color: var(--white-60);">
+                  Departed {{ item.morning_pickup.trip.departure_time|time:"h:i A" }}
+                </div>
+              </div>
+            </div>
+            {% else %}
+            <div class="status-display status-pending">
+              <i class="fas fa-clock" style="color: var(--white-30); font-size: 1.25rem;"></i>
+              <div>
+                <div style="font-weight: 600; color: var(--white-60);">Trip Not Started</div>
+                <div style="font-size: 0.78rem; color: var(--white-30);">Waiting for bus departure</div>
+              </div>
+            </div>
+            {% endif %}
+          {% else %}
+          <div class="status-display status-pending">
+            <i class="fas fa-clock" style="color: var(--white-30); font-size: 1.25rem;"></i>
+            <div>
+              <div style="font-weight: 600; color: var(--white-60);">No Trip Today</div>
+              <div style="font-size: 0.78rem; color: var(--white-30);">Morning trip not started</div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Afternoon -->
+        <div class="journey-step">
+          <div class="journey-step-header">
+            <div class="step-icon afternoon"><i class="fas fa-moon"></i></div>
+            <div>
+              <div style="font-weight: 700;">Afternoon Trip</div>
+              <div style="font-size: 0.78rem; color: var(--white-60);">School → Home</div>
+            </div>
+          </div>
+
+          {% if item.afternoon_pickup %}
+            {% if item.afternoon_pickup.status == 'dropped' %}
+            <div class="status-display status-dropped">
+              <i class="fas fa-home" style="color: var(--blue-accent); font-size: 1.25rem;"></i>
+              <div>
+                <div style="font-weight: 600; color: var(--blue-accent);">Safely Dropped ✓</div>
+                <div style="font-size: 0.78rem; color: var(--white-60);">at {{ item.afternoon_pickup.drop_time|time:"h:i A" }}</div>
+                <div style="font-size: 0.75rem; color: var(--white-30); margin-top: 2px;">
+                  <i class="fas fa-map-marker-alt"></i> {{ item.afternoon_pickup.drop_location|truncatechars:45 }}
+                </div>
+              </div>
+            </div>
+            {% elif item.afternoon_pickup.status == 'absent' %}
+            <div class="status-display status-absent">
+              <i class="fas fa-times-circle" style="color: var(--coral); font-size: 1.25rem;"></i>
+              <div>
+                <div style="font-weight: 600; color: var(--coral);">Marked Absent</div>
+              </div>
+            </div>
+            {% elif item.afternoon_pickup.trip.status == 'started' or item.afternoon_pickup.trip.status == 'in_progress' %}
+            <div class="status-display status-in-transit">
+              <i class="fas fa-bus" style="color: var(--gold); font-size: 1.25rem;"></i>
+              <div>
+                <div style="font-weight: 600; color: var(--gold);">Bus is Heading Home</div>
+                <div style="font-size: 0.78rem; color: var(--white-60);">
+                  Departed {{ item.afternoon_pickup.trip.departure_time|time:"h:i A" }}
+                </div>
+              </div>
+            </div>
+            {% else %}
+            <div class="status-display status-pending">
+              <i class="fas fa-clock" style="color: var(--white-30); font-size: 1.25rem;"></i>
+              <div>
+                <div style="font-weight: 600; color: var(--white-60);">Awaiting Dismissal</div>
+                <div style="font-size: 0.78rem; color: var(--white-30);">School dismissal pending</div>
+              </div>
+            </div>
+            {% endif %}
+          {% else %}
+          <div class="status-display status-pending">
+            <i class="fas fa-clock" style="color: var(--white-30); font-size: 1.25rem;"></i>
+            <div>
+              <div style="font-weight: 600; color: var(--white-60);">No Trip Yet</div>
+              <div style="font-size: 0.78rem; color: var(--white-30);">Afternoon trip not started</div>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Recent Notifications -->
+      {% if item.recent_notifications %}
+      <div class="notif-list">
+        <div style="font-size: 0.82rem; font-weight: 600; color: var(--white-60); margin-bottom: 0.75rem;">
+          <i class="fab fa-whatsapp" style="color: #25D366; margin-right: 6px;"></i> Recent WhatsApp Alerts
+        </div>
+        {% for notif in item.recent_notifications %}
+        <div class="notif-entry">
+          <div class="notif-dot" style="background: {% if notif.status == 'sent' %}var(--green){% elif notif.status == 'failed' %}var(--coral){% else %}var(--gold){% endif %};"></div>
+          <div style="flex: 1;">
+            <div style="font-size: 0.82rem; font-weight: 600;">{{ notif.get_notification_type_display }}</div>
+            <div style="font-size: 0.75rem; color: var(--white-30);">{{ notif.created_at|timesince }} ago &nbsp;•&nbsp; {{ notif.status|capfirst }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+    </div>
+    {% endfor %}
+
+  {% else %}
+  <div style="text-align: center; padding: 4rem 2rem;">
+    <i class="fas fa-child" style="font-size: 4rem; color: var(--white-30); margin-bottom: 1.5rem; display: block;"></i>
+    <h3>No children linked yet</h3>
+    <p style="margin-top: 0.75rem; max-width: 400px; margin-left: auto; margin-right: auto;">Your children will appear here once the school links their records to your account. Please contact your school administrator.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+setTimeout(() => location.reload(), 60000);
+</script>
+{% endblock %}

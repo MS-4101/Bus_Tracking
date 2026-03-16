@@ -1,0 +1,524 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Trip - {{ trip.bus.bus_name }} | BusTrack Pro{% endblock %}
+
+{% block extra_css %}
+<style>
+.trip-header-bar {
+  background: linear-gradient(135deg, var(--navy-mid), var(--navy-dark));
+  border-bottom: 1px solid var(--navy-border);
+  padding: 1.25rem 1.5rem;
+}
+
+.trip-meta-chips {
+  display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem;
+}
+
+.meta-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px;
+  background: var(--white-10);
+  border-radius: 20px;
+  font-size: 0.78rem;
+  color: var(--white-60);
+}
+
+.search-bar {
+  position: relative;
+  margin-bottom: 1.25rem;
+}
+
+.search-bar input {
+  padding-left: 40px;
+}
+
+.search-bar i {
+  position: absolute;
+  left: 14px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--white-30);
+}
+
+.filter-tabs {
+  display: flex; gap: 0.5rem; margin-bottom: 1.25rem; flex-wrap: wrap;
+}
+
+.filter-tab {
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--navy-border);
+  background: transparent;
+  color: var(--white-60);
+  font-family: var(--font-body);
+  transition: var(--transition);
+  display: flex; align-items: center; gap: 6px;
+}
+
+.filter-tab.active { background: var(--white-10); color: var(--white); border-color: var(--white-30); }
+.filter-tab.f-all.active { background: rgba(245,166,35,0.15); color: var(--gold); border-color: var(--gold); }
+.filter-tab.f-pending.active { background: var(--white-10); color: var(--white); }
+.filter-tab.f-picked.active { background: rgba(34,197,94,0.15); color: var(--green); border-color: var(--green); }
+.filter-tab.f-dropped.active { background: rgba(59,130,246,0.15); color: var(--blue-accent); border-color: var(--blue-accent); }
+.filter-tab.f-absent.active { background: rgba(232,72,85,0.15); color: var(--coral); border-color: var(--coral); }
+
+.students-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 0.75rem;
+}
+
+.student-card {
+  background: var(--navy-mid);
+  border: 1px solid var(--navy-border);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  transition: var(--transition);
+}
+
+.student-card.s-picked { border-left: 4px solid var(--green); }
+.student-card.s-dropped { border-left: 4px solid var(--blue-accent); }
+.student-card.s-absent { border-left: 4px solid var(--coral); opacity: 0.7; }
+.student-card.s-pending { border-left: 4px solid var(--white-30); }
+
+.student-card-top {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+}
+
+.s-avatar {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--navy-light), var(--navy-border));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+
+.s-name { font-weight: 700; font-size: 0.95rem; }
+.s-class { font-size: 0.78rem; color: var(--white-60); margin-top: 2px; }
+.s-location { font-size: 0.78rem; color: var(--white-30); margin-top: 2px; display: flex; align-items: center; gap: 4px; }
+.s-time { font-size: 0.78rem; color: var(--green); font-weight: 600; margin-top: 2px; display: flex; align-items: center; gap: 4px; }
+
+.action-buttons {
+  display: flex; gap: 6px; margin-top: 10px;
+}
+
+.action-btn {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  font-family: var(--font-body);
+  transition: var(--transition);
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+}
+
+.btn-pickup { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid var(--green); }
+.btn-pickup:hover { background: var(--green); color: var(--white); }
+.btn-drop { background: rgba(59,130,246,0.15); color: var(--blue-accent); border: 1px solid var(--blue-accent); }
+.btn-drop:hover { background: var(--blue-accent); color: var(--white); }
+.btn-absent { background: rgba(232,72,85,0.1); color: var(--coral); border: 1px solid rgba(232,72,85,0.3); }
+.btn-absent:hover { background: var(--coral); color: var(--white); }
+
+.progress-bar-container {
+  background: var(--white-10);
+  border-radius: 4px;
+  height: 6px;
+  margin-top: 4px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--green));
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+/* Modal */
+.modal-backdrop {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 9000;
+  backdrop-filter: blur(4px);
+  align-items: center; justify-content: center;
+}
+
+.modal-backdrop.open { display: flex; }
+
+.modal-box {
+  background: var(--navy-mid);
+  border: 1px solid var(--navy-border);
+  border-radius: var(--radius-xl);
+  padding: 2rem;
+  width: 100%; max-width: 440px;
+  margin: 1rem;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+
+.modal-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.1rem;
+  margin-bottom: 1.25rem;
+}
+</style>
+{% endblock %}
+
+{% block navbar %}
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="{% url 'buses:staff_dashboard' %}" class="nav-brand">
+      <div class="brand-icon"><i class="fas fa-bus"></i></div>
+      <span class="brand-text">BusTrack <span class="brand-pro">Pro</span></span>
+    </a>
+    <div class="nav-links">
+      <a href="{% url 'buses:staff_dashboard' %}" class="btn btn-outline btn-sm">
+        <i class="fas fa-arrow-left"></i> Dashboard
+      </a>
+      {% if trip.status != 'completed' %}
+      <form method="post" action="{% url 'buses:complete_trip' trip.id %}" style="display:inline;"
+            onsubmit="return confirm('Complete this trip? Parents will be notified.')">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary btn-sm">
+          <i class="fas fa-flag-checkered"></i> Complete Trip
+        </button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+
+<div class="trip-header-bar">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <div class="flex-between">
+      <div>
+        <h3>{{ bus.bus_name }} &mdash; {{ trip.get_trip_type_display }}</h3>
+        <div class="trip-meta-chips">
+          <span class="meta-chip"><i class="fas fa-calendar"></i> {{ trip.trip_date|date:"d M Y" }}</span>
+          {% if trip.departure_time %}
+          <span class="meta-chip"><i class="fas fa-play"></i> Departed {{ trip.departure_time|time:"h:i A" }}</span>
+          {% endif %}
+          <span class="meta-chip {% if trip.status == 'completed' %}text-green{% endif %}">
+            <i class="fas fa-circle"></i> {{ trip.get_status_display }}
+          </span>
+        </div>
+      </div>
+      <!-- Progress -->
+      <div style="text-align: right; min-width: 140px;">
+        <div style="font-size: 0.8rem; color: var(--white-60); margin-bottom: 4px;">
+          {{ picked_count }} / {{ total_count }} students
+        </div>
+        <div class="progress-bar-container" style="width: 140px;">
+          <div class="progress-bar-fill" style="width: {% if total_count > 0 %}{% widthratio picked_count total_count 100 %}%{% else %}0%{% endif %}"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mini stats -->
+    <div style="display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap;">
+      <div style="padding: 6px 14px; background: var(--white-05); border-radius: var(--radius-sm); font-size: 0.8rem;">
+        <span style="color: var(--white-30);">Pending: </span><span style="color: var(--white); font-weight: 700;">{{ pending_count }}</span>
+      </div>
+      <div style="padding: 6px 14px; background: rgba(34,197,94,0.1); border-radius: var(--radius-sm); font-size: 0.8rem;">
+        <span style="color: var(--white-30);">Picked: </span><span style="color: var(--green); font-weight: 700;">{{ picked_count }}</span>
+      </div>
+      <div style="padding: 6px 14px; background: rgba(59,130,246,0.1); border-radius: var(--radius-sm); font-size: 0.8rem;">
+        <span style="color: var(--white-30);">Dropped: </span><span style="color: var(--blue-accent); font-weight: 700;">{{ dropped_count }}</span>
+      </div>
+      <div style="padding: 6px 14px; background: rgba(232,72,85,0.1); border-radius: var(--radius-sm); font-size: 0.8rem;">
+        <span style="color: var(--white-30);">Absent: </span><span style="color: var(--coral); font-weight: 700;">{{ absent_count }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="content-container">
+
+  <!-- Search and Filters -->
+  <div class="search-bar">
+    <i class="fas fa-search"></i>
+    <input type="text" class="form-control" id="searchInput" placeholder="Search student by name, class, location...">
+  </div>
+
+  <div class="filter-tabs">
+    <button class="filter-tab f-all active" data-filter="all">
+      All <span class="badge badge-gray" style="margin-left: 4px;">{{ total_count }}</span>
+    </button>
+    <button class="filter-tab f-pending" data-filter="pending">
+      Pending <span class="badge badge-gray" style="margin-left: 4px;">{{ pending_count }}</span>
+    </button>
+    <button class="filter-tab f-picked" data-filter="picked">
+      <i class="fas fa-check"></i> Picked <span class="badge badge-green" style="margin-left: 4px;">{{ picked_count }}</span>
+    </button>
+    <button class="filter-tab f-dropped" data-filter="dropped">
+      <i class="fas fa-home"></i> Dropped <span class="badge badge-blue" style="margin-left: 4px;">{{ dropped_count }}</span>
+    </button>
+    <button class="filter-tab f-absent" data-filter="absent">
+      <i class="fas fa-times"></i> Absent <span class="badge badge-coral" style="margin-left: 4px;">{{ absent_count }}</span>
+    </button>
+  </div>
+
+  <!-- Students Grid -->
+  <div class="students-grid" id="studentsGrid">
+    {% for pickup in pickups %}
+    <div class="student-card s-{{ pickup.status }}"
+         data-status="{{ pickup.status }}"
+         data-name="{{ pickup.student.full_name|lower }}"
+         data-class="{{ pickup.student.class_name|lower }}"
+         data-location="{{ pickup.student.pickup_location|lower }}"
+         id="card-{{ pickup.id }}">
+
+      <div class="student-card-top">
+        <div class="s-avatar">
+          {{ pickup.student.first_name|first|upper }}{{ pickup.student.last_name|first|upper }}
+        </div>
+        <div style="flex: 1;">
+          <div class="s-name">{{ pickup.student.full_name }}</div>
+          <div class="s-class">Class {{ pickup.student.class_name }} &nbsp;•&nbsp; ID: {{ pickup.student.student_id }}</div>
+          <div class="s-location"><i class="fas fa-map-marker-alt"></i> {{ pickup.student.pickup_location|truncatechars:40 }}</div>
+          {% if pickup.pickup_time and pickup.status == 'picked' %}
+          <div class="s-time"><i class="fas fa-check-circle"></i> Picked at {{ pickup.pickup_time|time:"h:i A" }}</div>
+          {% elif pickup.drop_time and pickup.status == 'dropped' %}
+          <div class="s-time" style="color: var(--blue-accent);"><i class="fas fa-home"></i> Dropped at {{ pickup.drop_time|time:"h:i A" }}</div>
+          {% elif pickup.status == 'absent' %}
+          <div class="s-time" style="color: var(--coral);"><i class="fas fa-times-circle"></i> Marked Absent</div>
+          {% endif %}
+        </div>
+        <span class="badge {% if pickup.status == 'picked' %}badge-green{% elif pickup.status == 'dropped' %}badge-blue{% elif pickup.status == 'absent' %}badge-coral{% else %}badge-gray{% endif %}">
+          {{ pickup.get_status_display }}
+        </span>
+      </div>
+
+      <!-- Parent info -->
+      <div style="font-size: 0.75rem; color: var(--white-30); padding: 6px 0; border-top: 1px solid var(--white-05); border-bottom: 1px solid var(--white-05); margin-bottom: 8px;">
+        <i class="fas fa-user" style="margin-right: 4px;"></i> {{ pickup.student.parent_name }}
+        &nbsp;&bull;&nbsp;
+        <i class="fab fa-whatsapp" style="color: #25D366; margin-right: 4px;"></i> {{ pickup.student.parent_whatsapp }}
+      </div>
+
+      {% if trip.status != 'completed' %}
+      <div class="action-buttons">
+        {% if pickup.status == 'pending' %}
+          {% if trip.trip_type == 'morning' %}
+          <button class="action-btn btn-pickup" onclick="markStudent({{ pickup.id }}, 'picked', '{{ pickup.student.pickup_location|escapejs }}')">
+            <i class="fas fa-check"></i> Mark Picked
+          </button>
+          {% else %}
+          <button class="action-btn btn-drop" onclick="markStudent({{ pickup.id }}, 'dropped', '{{ pickup.student.pickup_location|escapejs }}')">
+            <i class="fas fa-home"></i> Mark Dropped
+          </button>
+          {% endif %}
+          <button class="action-btn btn-absent" onclick="markStudent({{ pickup.id }}, 'absent', '')">
+            <i class="fas fa-times"></i> Absent
+          </button>
+        {% elif pickup.status == 'picked' and trip.trip_type == 'morning' %}
+          <span style="font-size: 0.78rem; color: var(--green);"><i class="fas fa-check-circle"></i> Picked up &mdash; notification sent</span>
+        {% elif pickup.status == 'dropped' %}
+          <span style="font-size: 0.78rem; color: var(--blue-accent);"><i class="fas fa-home"></i> Dropped &mdash; notification sent</span>
+        {% elif pickup.status == 'absent' %}
+          <span style="font-size: 0.78rem; color: var(--coral);"><i class="fas fa-times-circle"></i> Absent today</span>
+        {% endif %}
+      </div>
+      {% else %}
+      <div style="font-size: 0.78rem; color: var(--white-30); margin-top: 8px;">
+        <i class="fas fa-lock"></i> Trip completed
+      </div>
+      {% endif %}
+
+    </div>
+    {% empty %}
+    <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: var(--white-30);">
+      <i class="fas fa-users" style="font-size: 3rem; margin-bottom: 1rem; display: block;"></i>
+      <p>No students assigned to this bus yet.</p>
+    </div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<!-- Confirmation Modal -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal-box">
+    <div class="modal-title" id="modalTitle">Confirm Action</div>
+    <p id="modalMessage" style="font-size: 0.875rem; color: var(--white-60); margin-bottom: 1.5rem;"></p>
+    <div class="form-group" id="locationGroup">
+      <label class="form-label">Location (optional, auto-filled)</label>
+      <input type="text" class="form-control" id="locationInput" placeholder="Pickup/Drop location">
+    </div>
+    <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+      <button class="btn btn-outline" style="flex: 1;" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex: 1;" id="confirmBtn" onclick="submitAction()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CSRF = '{{ csrf_token }}';
+let currentPickupId = null;
+let currentAction = null;
+
+function markStudent(pickupId, action, location) {
+  currentPickupId = pickupId;
+  currentAction = action;
+  const modal = document.getElementById('confirmModal');
+  const title = document.getElementById('modalTitle');
+  const msg = document.getElementById('modalMessage');
+  const btn = document.getElementById('confirmBtn');
+  const locInput = document.getElementById('locationInput');
+
+  const card = document.getElementById('card-' + pickupId);
+  const name = card.querySelector('.s-name').textContent;
+
+  if (action === 'picked') {
+    title.textContent = '✅ Mark as Picked Up';
+    msg.textContent = `Mark ${name} as picked up? A WhatsApp notification will be sent to parents immediately.`;
+    btn.className = 'btn btn-success';
+    document.getElementById('locationGroup').style.display = 'block';
+  } else if (action === 'dropped') {
+    title.textContent = '🏠 Mark as Dropped';
+    msg.textContent = `Mark ${name} as dropped? A WhatsApp notification will be sent to parents immediately.`;
+    btn.className = 'btn btn-primary';
+    document.getElementById('locationGroup').style.display = 'block';
+  } else {
+    title.textContent = '❌ Mark as Absent';
+    msg.textContent = `Mark ${name} as absent for today?`;
+    btn.className = 'btn btn-danger';
+    document.getElementById('locationGroup').style.display = 'none';
+  }
+
+  locInput.value = location;
+  modal.classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('confirmModal').classList.remove('open');
+  currentPickupId = null;
+  currentAction = null;
+}
+
+async function submitAction() {
+  if (!currentPickupId || !currentAction) return;
+
+  const btn = document.getElementById('confirmBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+
+  const formData = new FormData();
+  formData.append('action', currentAction);
+  formData.append('location', document.getElementById('locationInput').value);
+  formData.append('csrfmiddlewaretoken', CSRF);
+
+  try {
+    const res = await fetch(`/buses/staff/pickup/${currentPickupId}/mark/`, {
+      method: 'POST',
+      body: formData
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      closeModal();
+      const card = document.getElementById('card-' + currentPickupId);
+      card.className = `student-card s-${data.status}`;
+      card.dataset.status = data.status;
+
+      // Update badge
+      const badge = card.querySelector('.badge');
+      badge.className = `badge ${data.status === 'picked' ? 'badge-green' : data.status === 'dropped' ? 'badge-blue' : 'badge-coral'}`;
+      badge.textContent = data.status.charAt(0).toUpperCase() + data.status.slice(1);
+
+      // Update action buttons area
+      const actBtns = card.querySelector('.action-buttons');
+      if (actBtns) {
+        if (data.status === 'picked') {
+          actBtns.innerHTML = '<span style="font-size:0.78rem;color:var(--green);"><i class="fas fa-check-circle"></i> Picked up — notification sent</span>';
+        } else if (data.status === 'dropped') {
+          actBtns.innerHTML = '<span style="font-size:0.78rem;color:var(--blue-accent);"><i class="fas fa-home"></i> Dropped — notification sent</span>';
+        } else {
+          actBtns.innerHTML = '<span style="font-size:0.78rem;color:var(--coral);"><i class="fas fa-times-circle"></i> Absent today</span>';
+        }
+      }
+
+      showToast(data.message, 'success');
+    } else {
+      showToast(data.message || 'Action failed', 'error');
+      closeModal();
+    }
+  } catch (e) {
+    showToast('Network error. Please try again.', 'error');
+    closeModal();
+  }
+}
+
+function showToast(msg, type) {
+  const container = document.getElementById('toastContainer') || createToastContainer();
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  toast.innerHTML = `
+    <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-times-circle'}"></i>
+    <span>${msg}</span>
+    <button onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
+  `;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 4000);
+}
+
+function createToastContainer() {
+  const c = document.createElement('div');
+  c.className = 'toast-container';
+  c.id = 'toastContainer';
+  document.body.appendChild(c);
+  return c;
+}
+
+// Search
+document.getElementById('searchInput').addEventListener('input', function() {
+  filterStudents();
+});
+
+// Filter tabs
+document.querySelectorAll('.filter-tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+    filterStudents();
+  });
+});
+
+function filterStudents() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const activeFilter = document.querySelector('.filter-tab.active').dataset.filter;
+  const cards = document.querySelectorAll('.student-card');
+
+  cards.forEach(card => {
+    const matchStatus = activeFilter === 'all' || card.dataset.status === activeFilter;
+    const matchSearch = !search ||
+      card.dataset.name.includes(search) ||
+      card.dataset.class.includes(search) ||
+      card.dataset.location.includes(search);
+    card.style.display = matchStatus && matchSearch ? 'block' : 'none';
+  });
+}
+
+// Close modal on backdrop click
+document.getElementById('confirmModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+{% endblock %}

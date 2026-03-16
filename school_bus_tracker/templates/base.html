@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}BusTrack Pro{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/main.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+
+{% if messages %}
+<div class="toast-container" id="toastContainer">
+  {% for message in messages %}
+  <div class="toast toast-{{ message.tags }}">
+    <i class="fas {% if 'success' in message.tags %}fa-check-circle{% elif 'error' in message.tags %}fa-times-circle{% else %}fa-info-circle{% endif %}"></i>
+    <span>{{ message }}</span>
+    <button onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% block full_page %}
+
+{% block navbar %}
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="{% url 'dashboard:landing' %}" class="nav-brand">
+      <div class="brand-icon"><i class="fas fa-bus"></i></div>
+      <span class="brand-text">BusTrack <span class="brand-pro">Pro</span></span>
+    </a>
+
+    <!-- Mobile toggle -->
+    <button class="nav-toggle" id="navToggle" aria-label="Menu">
+      <i class="fas fa-bars" id="navToggleIcon"></i>
+    </button>
+
+    <div class="nav-links" id="navLinks">
+      {% if user.is_authenticated %}
+        {% if user.is_school_admin %}
+        <a href="{% url 'dashboard:school_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'school_dashboard' %}active{% endif %}">
+          <i class="fas fa-tachometer-alt"></i> <span>Dashboard</span>
+        </a>
+        <a href="{% url 'buses:manage_buses' %}" class="nav-link {% if 'buses' in request.path and 'manage' in request.path %}active{% endif %}">
+          <i class="fas fa-bus"></i> <span>Buses</span>
+        </a>
+        <a href="{% url 'buses:manage_students' %}" class="nav-link {% if 'students' in request.path %}active{% endif %}">
+          <i class="fas fa-users"></i> <span>Students</span>
+        </a>
+        <a href="{% url 'notifications:logs' %}" class="nav-link">
+          <i class="fas fa-bell"></i> <span>Notifications</span>
+        </a>
+        {% elif user.is_parent %}
+        <a href="{% url 'dashboard:parent_dashboard' %}" class="nav-link">
+          <i class="fas fa-home"></i> <span>My Children</span>
+        </a>
+        {% endif %}
+
+        <!-- User menu -->
+        <div class="nav-user-menu">
+          <button class="nav-user-btn" id="userMenuBtn">
+            <div class="user-avatar">{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}</div>
+            <span class="user-name">{{ user.get_full_name }}</span>
+            <i class="fas fa-chevron-down" style="font-size:0.7rem;"></i>
+          </button>
+          <div class="user-dropdown" id="userDropdown">
+            <a href="{% url 'accounts:logout' %}" class="dropdown-item text-danger">
+              <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+          </div>
+        </div>
+
+      {% elif request.session.bus_login %}
+        <span class="nav-link" style="color: var(--gold-dark); font-weight: 600;">
+          <i class="fas fa-bus"></i> <span>{{ request.session.bus_name }}</span>
+        </span>
+        <a href="{% url 'accounts:bus_logout' %}" class="btn btn-outline btn-sm">
+          <i class="fas fa-sign-out-alt"></i> End Session
+        </a>
+      {% else %}
+        <a href="{% url 'accounts:login' %}" class="btn-primary-sm">
+          <i class="fas fa-sign-in-alt"></i> Login
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+{% endblock %}
+
+<main class="main-content">
+  {% block content %}{% endblock %}
+</main>
+
+{% block footer %}
+<footer class="footer">
+  <div class="footer-container">
+    <div class="footer-brand">
+      <div class="brand-icon-sm"><i class="fas fa-bus"></i></div>
+      <span>BusTrack Pro</span>
+    </div>
+    <p class="footer-copy">&copy; 2025 BusTrack Pro. All rights reserved.</p>
+  </div>
+</footer>
+{% endblock %}
+
+{% endblock %}
+
+{% load static %}
+<script src="{% static 'js/main.js' %}"></script>
+
+<script>
+// ── Mobile nav toggle ──────────────────────────────────────
+const navToggle = document.getElementById('navToggle');
+const navLinks  = document.getElementById('navLinks');
+const toggleIcon = document.getElementById('navToggleIcon');
+
+if (navToggle && navLinks) {
+  navToggle.addEventListener('click', function(e) {
+    e.stopPropagation();
+    navLinks.classList.toggle('open');
+    toggleIcon.className = navLinks.classList.contains('open') ? 'fas fa-times' : 'fas fa-bars';
+  });
+  // Close on outside click
+  document.addEventListener('click', function() {
+    navLinks.classList.remove('open');
+    if (toggleIcon) toggleIcon.className = 'fas fa-bars';
+  });
+  navLinks.addEventListener('click', function(e) { e.stopPropagation(); });
+}
+
+// ── User dropdown (click to open) ─────────────────────────
+const userBtn      = document.getElementById('userMenuBtn');
+const userDropdown = document.getElementById('userDropdown');
+
+if (userBtn && userDropdown) {
+  userBtn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    userDropdown.classList.toggle('open');
+  });
+  document.addEventListener('click', function() {
+    userDropdown.classList.remove('open');
+  });
+  userDropdown.addEventListener('click', function(e) { e.stopPropagation(); });
+}
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

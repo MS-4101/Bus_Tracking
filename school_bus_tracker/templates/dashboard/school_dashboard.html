@@ -1,0 +1,329 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}School Dashboard - BusTrack Pro{% endblock %}
+
+{% block extra_css %}
+<style>
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.bus-status-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--white-05);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--navy-border);
+  margin-bottom: 0.75rem;
+  transition: var(--transition);
+}
+
+.bus-status-row:hover { border-color: rgba(245,166,35,0.4); }
+
+.bus-status-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.dot-active { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.dot-idle { background: var(--white-30); }
+.dot-completed { background: var(--blue-accent); }
+
+.trip-badge {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  display: inline-flex; align-items: center; gap: 4px;
+}
+
+.trip-started { background: rgba(34,197,94,0.15); color: var(--green); }
+.trip-completed { background: rgba(59,130,246,0.15); color: var(--blue-accent); }
+.trip-pending { background: var(--white-10); color: var(--white-60); }
+
+.notif-stream {
+  max-height: 380px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.live-indicator {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.75rem;
+  color: var(--green);
+  font-weight: 600;
+}
+
+.live-dot {
+  width: 8px; height: 8px;
+  background: var(--green);
+  border-radius: 50%;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.8); }
+}
+
+.section-card {
+  background: var(--navy-mid);
+  border: 1px solid var(--navy-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.section-card-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--navy-border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+.section-card-body { padding: 1.25rem 1.5rem; }
+
+@media (max-width: 900px) {
+  .dashboard-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 500px) {
+  .dashboard-grid { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div class="page-header-container">
+    <div class="flex-between">
+      <div>
+        <div class="page-title">
+          <div class="page-title-icon"><i class="fas fa-tachometer-alt"></i></div>
+          School Dashboard
+        </div>
+        <p style="margin-top: 0.5rem; font-size: 0.875rem;">{{ school.name }} &nbsp;•&nbsp; {{ today|date:"l, d F Y" }}</p>
+      </div>
+      <div class="live-indicator">
+        <div class="live-dot"></div> LIVE
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="content-container">
+
+  <!-- STAT CARDS -->
+  <div class="dashboard-grid">
+    <div class="stat-card">
+      <div class="stat-icon gold"><i class="fas fa-bus"></i></div>
+      <div>
+        <div class="stat-number">{{ total_buses }}</div>
+        <div class="stat-label">Active Buses</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon blue"><i class="fas fa-users"></i></div>
+      <div>
+        <div class="stat-number">{{ total_students }}</div>
+        <div class="stat-label">Total Students</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+      <div>
+        <div class="stat-number">{{ total_picked_today }}</div>
+        <div class="stat-label">Picked Today</div>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon coral"><i class="fas fa-home"></i></div>
+      <div>
+        <div class="stat-number">{{ total_dropped_today }}</div>
+        <div class="stat-label">Dropped Today</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="gap: 1.5rem; align-items: start;">
+
+    <!-- BUS STATUS -->
+    <div class="section-card">
+      <div class="section-card-header">
+        <h4><i class="fas fa-bus text-gold" style="margin-right: 8px;"></i> Today's Bus Status</h4>
+        <a href="{% url 'buses:manage_buses' %}" class="btn btn-outline btn-sm">Manage</a>
+      </div>
+      <div class="section-card-body">
+        {% if buses_with_status %}
+          {% for item in buses_with_status %}
+          <div class="bus-status-row">
+            <div class="bus-status-dot {% if item.morning_trip.status == 'started' or item.afternoon_trip.status == 'started' %}dot-active{% elif item.morning_trip.status == 'completed' and item.afternoon_trip.status == 'completed' %}dot-completed{% else %}dot-idle{% endif %}"></div>
+            <div style="flex: 1;">
+              <div style="font-weight: 600; font-size: 0.9rem;">{{ item.bus.bus_name }}</div>
+              <div style="font-size: 0.78rem; color: var(--white-60);">{{ item.bus.bus_number }} &nbsp;•&nbsp; {{ item.student_count }} students</div>
+            </div>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              {% if item.morning_trip %}
+                <span class="trip-badge {% if item.morning_trip.status == 'started' or item.morning_trip.status == 'in_progress' %}trip-started{% elif item.morning_trip.status == 'completed' %}trip-completed{% else %}trip-pending{% endif %}">
+                  <i class="fas fa-sun"></i>
+                  {% if item.morning_trip.status == 'started' or item.morning_trip.status == 'in_progress' %}Running
+                  {% elif item.morning_trip.status == 'completed' %}Done
+                  {% else %}Pending{% endif %}
+                </span>
+              {% else %}
+                <span class="trip-badge trip-pending"><i class="fas fa-sun"></i> No Trip</span>
+              {% endif %}
+              {% if item.afternoon_trip %}
+                <span class="trip-badge {% if item.afternoon_trip.status == 'started' or item.afternoon_trip.status == 'in_progress' %}trip-started{% elif item.afternoon_trip.status == 'completed' %}trip-completed{% else %}trip-pending{% endif %}">
+                  <i class="fas fa-moon"></i>
+                  {% if item.afternoon_trip.status == 'started' or item.afternoon_trip.status == 'in_progress' %}Running
+                  {% elif item.afternoon_trip.status == 'completed' %}Done
+                  {% else %}Pending{% endif %}
+                </span>
+              {% else %}
+                <span class="trip-badge trip-pending"><i class="fas fa-moon"></i> No Trip</span>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align: center; padding: 2rem; color: var(--white-30);">
+            <i class="fas fa-bus" style="font-size: 2.5rem; margin-bottom: 1rem; display: block;"></i>
+            <p>No buses added yet.</p>
+            <a href="{% url 'buses:add_bus' %}" class="btn btn-primary btn-sm" style="margin-top: 1rem;">Add First Bus</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- RECENT NOTIFICATIONS -->
+    <div class="section-card">
+      <div class="section-card-header">
+        <h4><i class="fas fa-bell text-gold" style="margin-right: 8px;"></i> Recent Notifications</h4>
+        <a href="{% url 'notifications:logs' %}" class="btn btn-outline btn-sm">View All</a>
+      </div>
+      <div class="section-card-body">
+        <div class="notif-stream">
+          {% if recent_notifications %}
+            {% for notif in recent_notifications %}
+            <div class="notif-item">
+              <div class="notif-icon {% if notif.status == 'sent' %}green{% elif notif.status == 'failed' %}coral{% else %}gold{% endif %}"
+                   style="background: {% if notif.status == 'sent' %}rgba(34,197,94,0.15){% elif notif.status == 'failed' %}rgba(232,72,85,0.15){% else %}rgba(245,166,35,0.15){% endif %};">
+                <i class="fab fa-whatsapp" style="color: {% if notif.status == 'sent' %}var(--green){% elif notif.status == 'failed' %}var(--coral){% else %}var(--gold){% endif %};"></i>
+              </div>
+              <div class="notif-body">
+                <div class="notif-title">{{ notif.get_notification_type_display }}</div>
+                <div class="notif-meta">{{ notif.recipient_name }} &nbsp;•&nbsp; {{ notif.created_at|timesince }} ago</div>
+              </div>
+              <span class="badge {% if notif.status == 'sent' %}badge-green{% elif notif.status == 'failed' %}badge-coral{% else %}badge-gold{% endif %}">
+                {{ notif.status|capfirst }}
+              </span>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div style="text-align: center; padding: 2rem; color: var(--white-30);">
+              <i class="fas fa-bell-slash" style="font-size: 2rem; margin-bottom: 0.75rem; display: block;"></i>
+              <p style="font-size: 0.875rem;">No notifications yet today.</p>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TODAY'S TRIPS TABLE -->
+  {% if today_trips %}
+  <div class="section-card" style="margin-top: 1.5rem;">
+    <div class="section-card-header">
+      <h4><i class="fas fa-route text-gold" style="margin-right: 8px;"></i> Today's Trips</h4>
+      <a href="{% url 'buses:trip_history' %}" class="btn btn-outline btn-sm">Full History</a>
+    </div>
+    <div class="table-wrapper" style="border: none; border-radius: 0;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Bus</th>
+            <th>Trip Type</th>
+            <th>Status</th>
+            <th>Departure</th>
+            <th>Arrival</th>
+            <th>Picked / Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for trip in today_trips %}
+          <tr>
+            <td>
+              <div style="font-weight: 600;">{{ trip.bus.bus_name }}</div>
+              <div style="font-size: 0.75rem; color: var(--white-30);">{{ trip.bus.bus_number }}</div>
+            </td>
+            <td>
+              <span class="badge {% if trip.trip_type == 'morning' %}badge-gold{% else %}badge-blue{% endif %}">
+                <i class="fas {% if trip.trip_type == 'morning' %}fa-sun{% else %}fa-moon{% endif %}"></i>
+                {{ trip.get_trip_type_display|truncatewords:1 }}
+              </span>
+            </td>
+            <td>
+              <span class="badge {% if trip.status == 'started' or trip.status == 'in_progress' %}badge-green{% elif trip.status == 'completed' %}badge-blue{% else %}badge-gray{% endif %}">
+                {{ trip.get_status_display }}
+              </span>
+            </td>
+            <td style="font-size: 0.875rem;">
+              {% if trip.departure_time %}{{ trip.departure_time|time:"h:i A" }}{% else %}-{% endif %}
+            </td>
+            <td style="font-size: 0.875rem;">
+              {% if trip.arrival_time %}{{ trip.arrival_time|time:"h:i A" }}{% else %}-{% endif %}
+            </td>
+            <td>
+              {% with picked=trip.pickups.all %}
+              <span style="font-weight: 600; color: var(--green);">{{ picked|length }}</span>
+              <span style="color: var(--white-30);"> / {{ trip.bus.students.count }}</span>
+              {% endwith %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- QUICK ACTIONS -->
+  <div class="section-card" style="margin-top: 1.5rem;">
+    <div class="section-card-header">
+      <h4><i class="fas fa-bolt text-gold" style="margin-right: 8px;"></i> Quick Actions</h4>
+    </div>
+    <div class="section-card-body">
+      <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <a href="{% url 'buses:add_bus' %}" class="btn btn-primary">
+          <i class="fas fa-plus"></i> Add Bus
+        </a>
+        <a href="{% url 'buses:add_student' %}" class="btn btn-outline">
+          <i class="fas fa-user-plus"></i> Add Student
+        </a>
+        <a href="{% url 'buses:manage_students' %}" class="btn btn-outline">
+          <i class="fas fa-users"></i> Manage Students
+        </a>
+        <a href="{% url 'notifications:logs' %}" class="btn btn-outline">
+          <i class="fas fa-bell"></i> Notification Logs
+        </a>
+        <a href="{% url 'buses:trip_history' %}" class="btn btn-outline">
+          <i class="fas fa-history"></i> Trip History
+        </a>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-refresh every 60 seconds
+setTimeout(() => location.reload(), 60000);
+</script>
+{% endblock %}

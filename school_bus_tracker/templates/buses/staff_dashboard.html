@@ -1,0 +1,329 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Staff Dashboard - {{ bus.bus_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+.staff-header {
+  background: linear-gradient(135deg, var(--navy-mid), var(--navy-dark));
+  border-bottom: 1px solid var(--navy-border);
+  padding: 1.5rem;
+}
+
+.bus-identity {
+  display: flex; align-items: center; gap: 1rem;
+}
+
+.bus-badge-big {
+  width: 60px; height: 60px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem;
+  color: var(--navy-darkest);
+  flex-shrink: 0;
+  box-shadow: var(--shadow-glow-gold);
+}
+
+.trip-card {
+  background: var(--navy-mid);
+  border: 1px solid var(--navy-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  transition: var(--transition);
+}
+
+.trip-card-header {
+  padding: 1.5rem;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--navy-border);
+}
+
+.trip-type-icon {
+  width: 46px; height: 46px;
+  border-radius: var(--radius-md);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.25rem;
+}
+
+.morning-icon { background: rgba(245,166,35,0.2); color: var(--gold); }
+.afternoon-icon { background: rgba(232,72,85,0.2); color: var(--coral); }
+
+.trip-card-body { padding: 1.5rem; }
+
+.start-trip-btn {
+  width: 100%;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  font-family: var(--font-body);
+  transition: var(--transition);
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+}
+
+.start-morning {
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: var(--navy-darkest);
+  box-shadow: 0 4px 20px rgba(245,166,35,0.4);
+}
+
+.start-afternoon {
+  background: linear-gradient(135deg, var(--coral), #c0392b);
+  color: var(--white);
+  box-shadow: 0 4px 20px rgba(232,72,85,0.4);
+}
+
+.start-morning:hover, .start-afternoon:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 30px rgba(245,166,35,0.5);
+}
+
+.trip-status-active {
+  border-color: var(--green);
+  box-shadow: 0 0 20px rgba(34,197,94,0.1);
+}
+
+.trip-status-completed {
+  border-color: var(--blue-accent);
+  opacity: 0.8;
+}
+
+.progress-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.prog-stat {
+  text-align: center;
+  padding: 0.75rem;
+  background: var(--white-05);
+  border-radius: var(--radius-md);
+}
+
+.prog-num {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.prog-label {
+  font-size: 0.72rem;
+  color: var(--white-60);
+  margin-top: 2px;
+}
+
+@media (max-width: 600px) {
+  .progress-stats { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+{% endblock %}
+
+{% block navbar %}
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="{% url 'buses:staff_dashboard' %}" class="nav-brand">
+      <div class="brand-icon"><i class="fas fa-bus"></i></div>
+      <span class="brand-text">BusTrack <span class="brand-pro">Pro</span></span>
+    </a>
+    <div class="nav-links">
+      <span class="nav-link" style="color: var(--gold);">
+        <i class="fas fa-bus"></i> {{ request.session.bus_name }}
+      </span>
+      <a href="{% url 'accounts:bus_logout' %}" class="btn btn-outline btn-sm">
+        <i class="fas fa-sign-out-alt"></i> End Session
+      </a>
+    </div>
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+
+<!-- Staff Header -->
+<div class="staff-header">
+  <div style="max-width: 900px; margin: 0 auto;">
+    <div class="flex-between">
+      <div class="bus-identity">
+        <div class="bus-badge-big"><i class="fas fa-bus"></i></div>
+        <div>
+          <h3>{{ bus.bus_name }}</h3>
+          <p style="font-size: 0.875rem; margin-top: 2px;">{{ bus.bus_number }} &nbsp;•&nbsp; {{ bus.school.name }}</p>
+          <p style="font-size: 0.8rem; margin-top: 2px; color: var(--gold);">{{ today|date:"l, d F Y" }}</p>
+        </div>
+      </div>
+      <div>
+        <div style="text-align: right; font-size: 0.8rem; color: var(--white-30);">Total Students</div>
+        <div style="font-size: 2rem; font-weight: 800; font-family: var(--font-display); text-align: right;">{{ total_students }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="content-container" style="max-width: 900px;">
+
+  <div class="grid-2">
+
+    <!-- MORNING TRIP CARD -->
+    <div class="trip-card {% if morning_trip.status == 'started' or morning_trip.status == 'in_progress' %}trip-status-active{% elif morning_trip.status == 'completed' %}trip-status-completed{% endif %}">
+      <div class="trip-card-header">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div class="trip-type-icon morning-icon"><i class="fas fa-sun"></i></div>
+          <div>
+            <div style="font-weight: 700; font-size: 1.05rem;">Morning Trip</div>
+            <div style="font-size: 0.8rem; color: var(--white-60);">School → Students</div>
+          </div>
+        </div>
+        {% if morning_trip %}
+          <span class="badge {% if morning_trip.status == 'started' or morning_trip.status == 'in_progress' %}badge-green{% elif morning_trip.status == 'completed' %}badge-blue{% else %}badge-gray{% endif %}">
+            {{ morning_trip.get_status_display }}
+          </span>
+        {% else %}
+          <span class="badge badge-gray">Not Started</span>
+        {% endif %}
+      </div>
+
+      <div class="trip-card-body">
+        {% if morning_trip %}
+          {% if morning_trip.departure_time %}
+          <div style="font-size: 0.85rem; color: var(--white-60); margin-bottom: 1rem;">
+            <i class="fas fa-clock text-gold" style="margin-right: 6px;"></i>
+            Started at {{ morning_trip.departure_time|time:"h:i A" }}
+          </div>
+          {% endif %}
+
+          {% if morning_trip.status == 'started' or morning_trip.status == 'in_progress' %}
+            <a href="{% url 'buses:trip_detail' morning_trip.id %}" class="btn btn-success" style="width: 100%; margin-bottom: 0.75rem;">
+              <i class="fas fa-map-marked-alt"></i> View & Mark Students
+            </a>
+            <form method="post" action="{% url 'buses:complete_trip' morning_trip.id %}"
+                  onsubmit="return confirm('Mark morning trip as completed?')">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline" style="width: 100%;">
+                <i class="fas fa-flag-checkered"></i> Complete Trip
+              </button>
+            </form>
+          {% elif morning_trip.status == 'completed' %}
+            <div style="text-align: center; padding: 1rem; color: var(--blue-accent);">
+              <i class="fas fa-check-circle" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+              <div style="font-weight: 600;">Morning Trip Completed</div>
+              {% if morning_trip.arrival_time %}
+              <div style="font-size: 0.8rem; color: var(--white-30); margin-top: 4px;">at {{ morning_trip.arrival_time|time:"h:i A" }}</div>
+              {% endif %}
+            </div>
+            <a href="{% url 'buses:trip_detail' morning_trip.id %}" class="btn btn-outline btn-sm" style="width: 100%; margin-top: 0.75rem;">
+              <i class="fas fa-eye"></i> View Summary
+            </a>
+          {% endif %}
+        {% else %}
+          <p style="font-size: 0.875rem; color: var(--white-60); margin-bottom: 1.25rem;">
+            Start the morning trip to begin picking up students. Parents will be notified when the bus departs.
+          </p>
+          <form method="post" action="{% url 'buses:start_trip' %}">
+            {% csrf_token %}
+            <input type="hidden" name="trip_type" value="morning">
+            <button type="submit" class="start-trip-btn start-morning">
+              <i class="fas fa-play"></i> Start Morning Trip
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- AFTERNOON TRIP CARD -->
+    <div class="trip-card {% if afternoon_trip.status == 'started' or afternoon_trip.status == 'in_progress' %}trip-status-active{% elif afternoon_trip.status == 'completed' %}trip-status-completed{% endif %}">
+      <div class="trip-card-header">
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div class="trip-type-icon afternoon-icon"><i class="fas fa-moon"></i></div>
+          <div>
+            <div style="font-weight: 700; font-size: 1.05rem;">Afternoon Trip</div>
+            <div style="font-size: 0.8rem; color: var(--white-60);">School → Home</div>
+          </div>
+        </div>
+        {% if afternoon_trip %}
+          <span class="badge {% if afternoon_trip.status == 'started' or afternoon_trip.status == 'in_progress' %}badge-green{% elif afternoon_trip.status == 'completed' %}badge-blue{% else %}badge-gray{% endif %}">
+            {{ afternoon_trip.get_status_display }}
+          </span>
+        {% else %}
+          <span class="badge badge-gray">Not Started</span>
+        {% endif %}
+      </div>
+
+      <div class="trip-card-body">
+        {% if afternoon_trip %}
+          {% if afternoon_trip.departure_time %}
+          <div style="font-size: 0.85rem; color: var(--white-60); margin-bottom: 1rem;">
+            <i class="fas fa-clock text-gold" style="margin-right: 6px;"></i>
+            Started at {{ afternoon_trip.departure_time|time:"h:i A" }}
+          </div>
+          {% endif %}
+
+          {% if afternoon_trip.status == 'started' or afternoon_trip.status == 'in_progress' %}
+            <a href="{% url 'buses:trip_detail' afternoon_trip.id %}" class="btn btn-danger" style="width: 100%; margin-bottom: 0.75rem;">
+              <i class="fas fa-map-marked-alt"></i> View & Drop Students
+            </a>
+            <form method="post" action="{% url 'buses:complete_trip' afternoon_trip.id %}"
+                  onsubmit="return confirm('Mark afternoon trip as completed?')">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline" style="width: 100%;">
+                <i class="fas fa-flag-checkered"></i> Complete Trip
+              </button>
+            </form>
+          {% elif afternoon_trip.status == 'completed' %}
+            <div style="text-align: center; padding: 1rem; color: var(--blue-accent);">
+              <i class="fas fa-check-circle" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
+              <div style="font-weight: 600;">Afternoon Trip Completed</div>
+              {% if afternoon_trip.arrival_time %}
+              <div style="font-size: 0.8rem; color: var(--white-30); margin-top: 4px;">at {{ afternoon_trip.arrival_time|time:"h:i A" }}</div>
+              {% endif %}
+            </div>
+            <a href="{% url 'buses:trip_detail' afternoon_trip.id %}" class="btn btn-outline btn-sm" style="width: 100%; margin-top: 0.75rem;">
+              <i class="fas fa-eye"></i> View Summary
+            </a>
+          {% endif %}
+        {% else %}
+          <p style="font-size: 0.875rem; color: var(--white-60); margin-bottom: 1.25rem;">
+            Start the afternoon trip when school dismisses. Mark each student as dropped and parents will be notified.
+          </p>
+          <form method="post" action="{% url 'buses:start_trip' %}">
+            {% csrf_token %}
+            <input type="hidden" name="trip_type" value="afternoon">
+            <button type="submit" class="start-trip-btn start-afternoon">
+              <i class="fas fa-play"></i> Start Afternoon Trip
+            </button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- STAFF INFO -->
+  {% with staff_list=bus.staff.filter %}
+  <div class="card" style="margin-top: 1.5rem;">
+    <h4 style="margin-bottom: 1rem;"><i class="fas fa-id-card text-gold" style="margin-right: 8px;"></i> Bus Staff</h4>
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+      {% for staff in bus.staff.all %}
+      <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--white-05); border-radius: var(--radius-md); border: 1px solid var(--navy-border);">
+        <div style="width: 36px; height: 36px; border-radius: 50%; background: rgba(245,166,35,0.2); display: flex; align-items: center; justify-content: center; color: var(--gold);">
+          <i class="fas {% if staff.role == 'driver' %}fa-steering-wheel{% else %}fa-user-tie{% endif %}"></i>
+        </div>
+        <div>
+          <div style="font-weight: 600; font-size: 0.875rem;">{{ staff.name }}</div>
+          <div style="font-size: 0.75rem; color: var(--white-60);">{{ staff.get_role_display }} &nbsp;•&nbsp; {{ staff.phone_number }}</div>
+        </div>
+      </div>
+      {% empty %}
+      <p style="color: var(--white-30); font-size: 0.875rem;">No staff assigned.</p>
+      {% endfor %}
+    </div>
+  </div>
+  {% endwith %}
+
+</div>
+{% endblock %}

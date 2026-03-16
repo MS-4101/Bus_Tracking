@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Login - BusTrack Pro{% endblock %}
+
+{% block extra_css %}
+<style>
+.login-wrapper {
+  min-height: 100vh; display: flex;
+  background: linear-gradient(135deg, #fffbf2 0%, #fff8e8 50%, #f5f6fa 100%);
+}
+.login-left {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  padding: 2rem 1.5rem;
+}
+.login-right {
+  flex: 1; background: linear-gradient(135deg, var(--gold-dark), #b8730f);
+  display: flex; align-items: center; justify-content: center;
+  padding: 3rem 2rem; position: relative; overflow: hidden;
+}
+.login-right::before {
+  content: ''; position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+.login-right-content { position: relative; z-index: 2; color: #fff; max-width: 380px; }
+.login-right-content h2 { color: #fff; font-size: 1.75rem; margin-bottom: 1rem; }
+.login-right-content p { color: rgba(255,255,255,0.75); font-size: 0.9rem; margin-bottom: 2rem; }
+.feature-list { list-style: none; }
+.feature-list li {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.12);
+  font-size: 0.875rem; color: rgba(255,255,255,0.85);
+}
+.feature-list li:last-child { border-bottom: none; }
+.feature-list li i { width: 28px; height: 28px; background: rgba(255,255,255,0.15); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; flex-shrink: 0; }
+
+.login-container { width: 100%; max-width: 440px; }
+.login-logo-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 2rem; }
+.login-logo-icon {
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  border-radius: var(--radius-md); display: flex; align-items: center;
+  justify-content: center; color: #fff; font-size: 1.1rem; font-weight: 800;
+  box-shadow: var(--shadow-gold);
+}
+.login-logo-text { font-family: var(--font-display); font-size: 1.2rem; font-weight: 800; color: var(--text-primary); }
+
+.login-heading { font-size: 1.5rem; font-weight: 800; margin-bottom: 0.4rem; }
+.login-sub { font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1.75rem; }
+
+.role-tabs {
+  display: flex; background: var(--bg-muted);
+  border-radius: var(--radius-md); padding: 4px;
+  margin-bottom: 1.75rem; gap: 4px;
+}
+.role-tab {
+  flex: 1; padding: 8px 6px; border-radius: var(--radius-sm);
+  text-align: center; cursor: pointer; font-size: 0.78rem;
+  font-weight: 600; color: var(--text-muted);
+  transition: var(--transition); border: none;
+  background: transparent; font-family: var(--font-body);
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+}
+.role-tab.active { background: #fff; color: var(--text-primary); box-shadow: var(--shadow-sm); }
+.role-tab:hover:not(.active) { color: var(--text-secondary); }
+
+.login-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius-xl); padding: 1.75rem;
+  box-shadow: var(--shadow-md);
+}
+
+.role-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--gold-bg); color: var(--gold-dark);
+  padding: 5px 12px; border-radius: 20px;
+  font-size: 0.78rem; font-weight: 600;
+  margin-bottom: 1.25rem;
+}
+
+.input-wrap { position: relative; }
+.input-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-placeholder); font-size: 0.85rem; pointer-events: none; }
+.input-padded { padding-left: 38px !important; }
+
+.login-back { text-align: center; margin-top: 1.25rem; font-size: 0.84rem; color: var(--text-muted); }
+
+@media (max-width: 768px) {
+  .login-right { display: none; }
+  .login-left { padding: 1.5rem 1rem; }
+  .login-container { max-width: 100%; }
+}
+</style>
+{% endblock %}
+
+{% block full_page %}
+<div class="login-wrapper">
+
+  <!-- Left: Form -->
+  <div class="login-left">
+    <div class="login-container">
+
+      <div class="login-logo-wrap">
+        <div class="login-logo-icon"><i class="fas fa-bus"></i></div>
+        <span class="login-logo-text">BusTrack Pro</span>
+      </div>
+
+      <h2 class="login-heading">Welcome back</h2>
+      <p class="login-sub">Select your role and sign in to continue</p>
+
+      {% if messages %}
+      {% for message in messages %}
+      <div style="padding:10px 14px; border-radius:var(--radius-md); margin-bottom:1rem; font-size:0.875rem; background:{% if 'error' in message.tags %}var(--coral-bg); color:var(--coral); border:1px solid rgba(232,72,85,0.3){% else %}var(--green-bg); color:var(--green); border:1px solid rgba(22,163,74,0.3){% endif %};">
+        <i class="fas {% if 'error' in message.tags %}fa-times-circle{% else %}fa-check-circle{% endif %}" style="margin-right:6px;"></i>{{ message }}
+      </div>
+      {% endfor %}
+      {% endif %}
+
+      <!-- Role Tabs -->
+      <div class="role-tabs">
+        <button class="role-tab active" onclick="switchRole('school', this)">
+          <i class="fas fa-school"></i> School
+        </button>
+        <button class="role-tab" onclick="switchRole('bus_staff', this)">
+          <i class="fas fa-bus"></i> Bus Staff
+        </button>
+        <button class="role-tab" onclick="switchRole('parent', this)">
+          <i class="fas fa-user-friends"></i> Parent
+        </button>
+      </div>
+
+      <!-- School Login -->
+      <div id="panel-school" class="login-card">
+        <div class="role-chip"><i class="fas fa-school"></i> School Administrator</div>
+        <form method="post" action="{% url 'accounts:login' %}">
+          {% csrf_token %}
+          <input type="hidden" name="role" value="school">
+          <div class="form-group">
+            <label class="form-label">Username</label>
+            <div class="input-wrap">
+              <i class="fas fa-user input-icon"></i>
+              <input type="text" name="username" class="form-control input-padded" placeholder="Admin username" required autofocus>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <div class="input-wrap">
+              <i class="fas fa-lock input-icon"></i>
+              <input type="password" name="password" class="form-control input-padded" placeholder="Your password" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary w-full" style="margin-top:0.5rem;">
+            <i class="fas fa-sign-in-alt"></i> Login as School Admin
+          </button>
+        </form>
+      </div>
+
+      <!-- Bus Staff Login -->
+      <div id="panel-bus_staff" class="login-card" style="display:none;">
+        <div class="role-chip"><i class="fas fa-bus"></i> Bus Staff</div>
+        <div class="info-box">
+          <i class="fas fa-info-circle"></i>
+          <p>Each bus has a unique Login ID set by the school admin. Use that ID and password to start your day's trip.</p>
+        </div>
+        <form method="post" action="{% url 'accounts:login' %}">
+          {% csrf_token %}
+          <input type="hidden" name="role" value="bus_staff">
+          <div class="form-group">
+            <label class="form-label">Bus Login ID</label>
+            <div class="input-wrap">
+              <i class="fas fa-bus input-icon"></i>
+              <input type="text" name="username" class="form-control input-padded" placeholder="e.g. BUS-A-2025" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <div class="input-wrap">
+              <i class="fas fa-lock input-icon"></i>
+              <input type="password" name="password" class="form-control input-padded" placeholder="Bus password" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary w-full" style="margin-top:0.5rem;">
+            <i class="fas fa-play-circle"></i> Start Bus Session
+          </button>
+        </form>
+      </div>
+
+      <!-- Parent Login -->
+      <div id="panel-parent" class="login-card" style="display:none;">
+        <div class="role-chip"><i class="fas fa-user-friends"></i> Parent / Guardian</div>
+        <form method="post" action="{% url 'accounts:login' %}">
+          {% csrf_token %}
+          <input type="hidden" name="role" value="parent">
+          <div class="form-group">
+            <label class="form-label">Username</label>
+            <div class="input-wrap">
+              <i class="fas fa-user input-icon"></i>
+              <input type="text" name="username" class="form-control input-padded" placeholder="Your username" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <div class="input-wrap">
+              <i class="fas fa-lock input-icon"></i>
+              <input type="password" name="password" class="form-control input-padded" placeholder="Your password" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary w-full" style="margin-top:0.5rem;">
+            <i class="fas fa-child"></i> Track My Child
+          </button>
+        </form>
+      </div>
+
+      <div class="login-back">
+        <a href="{% url 'dashboard:landing' %}"><i class="fas fa-arrow-left"></i> Back to Home</a>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Right: Info panel -->
+  <div class="login-right">
+    <div class="login-right-content">
+      <h2>Keep Your Child Safe Every Day</h2>
+      <p>BusTrack Pro gives schools and parents complete visibility over every school bus trip — morning and afternoon.</p>
+      <ul class="feature-list">
+        <li><i class="fas fa-map-marker-alt"></i> Live bus trip status updates</li>
+        <li><i class="fab fa-whatsapp"></i> Instant WhatsApp notifications</li>
+        <li><i class="fas fa-check-circle"></i> Per-student pickup & drop marking</li>
+        <li><i class="fas fa-shield-alt"></i> Complete trip history & logs</li>
+        <li><i class="fas fa-users"></i> School, Staff & Parent dashboards</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function switchRole(role, btn) {
+  document.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['school','bus_staff','parent'].forEach(r => {
+    const el = document.getElementById('panel-' + r);
+    if (el) el.style.display = r === role ? 'block' : 'none';
+  });
+}
+</script>
+{% endblock %}
